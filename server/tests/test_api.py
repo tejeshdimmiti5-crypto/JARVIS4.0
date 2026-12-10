@@ -161,6 +161,19 @@ def test_chat_executes_daily_briefing_tool():
     assert 'Machine Learning' in r.json()['answer']
 
 
+def test_preferences_cors_preflight_allows_put():
+    response=client.options(
+        '/api/preferences',
+        headers={
+            'Origin':'http://localhost:5173',
+            'Access-Control-Request-Method':'PUT',
+            'Access-Control-Request-Headers':'authorization,content-type',
+        },
+    )
+    assert response.status_code==200
+    assert 'PUT' in response.headers.get('access-control-allow-methods','')
+
+
 def test_preferences_persist():
     h=auth_user()
     r=client.get('/api/preferences',headers=h)
