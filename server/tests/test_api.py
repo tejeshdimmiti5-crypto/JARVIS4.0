@@ -297,6 +297,9 @@ def test_ai_comparison_uses_untrusted_context_wrapper(monkeypatch):
 
     headers = auth_user()
     captured = {}
+    monkeypatch.setattr(main_module, "configured_models", lambda: [
+        {"provider": "gemini", "model": "gemini-3.5-flash-lite"}
+    ])
 
     async def fake_compare(prompt, selected=None):
         captured["prompt"] = prompt
