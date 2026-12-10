@@ -15,9 +15,11 @@ QDRANT_URL = os.getenv("QDRANT_URL", "").strip()
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "").strip()
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "jarvis_documents").strip() or "jarvis_documents"
 
+# Qdrant Cloud requires an API key; a private self-hosted Qdrant
+# instance on the Docker Compose network can run without one.
 _client = (
-    QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, timeout=15.0)
-    if QDRANT_URL and QDRANT_API_KEY
+    QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY or None, timeout=15.0)
+    if QDRANT_URL
     else None
 )
 
