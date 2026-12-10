@@ -985,3 +985,11 @@ button{cursor:pointer}
 }
 @media(max-width:420px){.starter-grid{grid-template-columns:1fr}.starter-card{min-height:105px}.assistant-visual{height:185px}.welcome-actions{display:grid;grid-template-columns:1fr}.welcome-actions button{justify-content:center}}
 @media(prefers-reduced-motion:reduce){.visual-orbit{animation:none!important}.starter-card{transition:none}}
+
+
+/* Agent Mode workspace */
+.agent-panel,.agent-result{display:grid;gap:18px}
+.agent-goal{width:100%;min-height:112px;resize:vertical;padding:16px 18px;border:1px solid var(--line,rgba(148,163,184,.22));border-radius:16px;background:var(--surface,rgba(15,23,42,.55));color:inherit;font:inherit;line-height:1.55;outline:none}
+.agent-goal:focus{border-color:var(--accent,#8b7cff);box-shadow:0 0 0 3px rgba(139,124,255,.12)}
+.agent-output{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border-radius:12px;background:rgba(2,6,23,.42);color:inherit;font-size:12px;line-height:1.5}
+.agent-result .note{min-width:0}
