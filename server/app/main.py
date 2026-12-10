@@ -186,7 +186,8 @@ async def run_chat(req:ChatRequest,user:User|None=None,db:Session|None=None)->tu
    except Exception:hits=[]
   if not hits and req.context:
    chunks=chunk_document(req.context)
-   try:hits=await semantic_search(req.question,req.document_id) if req.semantic and GEMINI_API_KEY else lexical_retrieve(req.question,chunks)
+   # Only query the shared vector index when an authenticated, owner-checked document ID is present.
+   try:hits=await semantic_search(req.question,req.document_id) if req.document_id and req.semantic and GEMINI_API_KEY else lexical_retrieve(req.question,chunks)
    except Exception:hits=lexical_retrieve(req.question,chunks)
   if hits:
    sources=[{'page':h.page,'preview':h.text[:240]} for h in hits] if hasattr(hits[0],'text') else [{'page':h['page'],'preview':h['text'][:240],'distance':h.get('distance')} for h in hits]
