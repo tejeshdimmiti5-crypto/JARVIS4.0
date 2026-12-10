@@ -287,7 +287,11 @@ async def generate_flashcards(req:FlashcardRequest,user:User|None=Depends(option
    except Exception:hits=[]
   if not hits:
    hits=lexical_retrieve(req.topic,chunk_document(context),top_k=min(req.count,10))
-  if hits:context='\n\n'.join(f'[Page {h["page"]}]\n{h["text"]}' for h in hits)
+  if hits:
+   context='\n\n'.join(
+    f'[Page {h.page if hasattr(h,"page") else h["page"]}]\n{h.text if hasattr(h,"text") else h["text"]}'
+    for h in hits
+   )
  text='';provider_model='offline'
  if selected_engine()!='offline':
   try:
