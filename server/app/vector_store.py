@@ -68,7 +68,7 @@ def _ensure_collection(vector_size: int) -> None:
 
 
 async def index_chunks(document_id: str, chunks: list[dict[str, Any]]) -> int:
-    # Vector search is optional until QDRANT_URL and QDRANT_API_KEY are configured.
+    # Vector search is optional until QDRANT_URL is configured; API keys are only required for protected endpoints.
     # Text extraction and lexical retrieval still work without a vector service.
     if _client is None or not chunks:
         return 0
