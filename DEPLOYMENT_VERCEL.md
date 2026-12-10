@@ -2,9 +2,9 @@
 
 This guide prepares JARVIS4.0 for a Vercel Services deployment. It does not deploy the project, create cloud accounts, or store secrets in Git.
 
-## Current branch
+## Branch and deployment flow
 
-Use `review/vercel-free-hosting` for review. Do not merge into `main` until the build, database migration, and smoke tests pass.
+Use `main` as the production branch. Feature branches should create preview deployments for review; merge only after GitHub Actions, database migration checks, and the production smoke-test checklist pass.
 
 ## Free-tier services to create
 
