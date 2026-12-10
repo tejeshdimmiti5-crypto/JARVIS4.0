@@ -126,7 +126,18 @@ def ai_models(user:User=Depends(current_user)):
  return {'models':configured_models()}
 
 @app.post('/api/ai/compare',response_model=MultiAIResponse)
-async def ai_compare(req:MultiAIRequest,user:User=Depends(current_user)):
+async def ai_compare(req:MultiAIRequest,user:User=Depends(current_user),db:Session=Depends(db_session)):
+ if not configured_models():
+  return MultiAIResponse(question=req.question,responses=[],synthesis=None)
+ cutoff=datetime.now(timezone.utc)-timedelta(seconds=60)
+ recent=db.scalar(select(func.count()).select_from(StudyEvent).where(
+  StudyEvent.user_id==user.id,
+  StudyEvent.event_type=='ai_compare',
+  StudyEvent.created_at>=cutoff,
+ )) or 0
+ if recent>=3:
+  raise HTTPException(429,'AI comparison limit reached. Please wait one minute before trying again.')
+ event(db,user.id,'ai_compare')
  prompt=build_prompt(
   ChatRequest(question=req.question,context=req.context,use_retrieval=False),
   retrieved=req.context,
