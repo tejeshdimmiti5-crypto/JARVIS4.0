@@ -13,3 +13,9 @@ def test_auto_prefers_gemini(monkeypatch):
     monkeypatch.setenv("AI_ENGINE", "auto")
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     assert selected_engine() == "gemini"
+
+
+def test_default_gemini_model_is_supported_flash_lite():
+    from app.engine import GEMINI_MODEL
+
+    assert GEMINI_MODEL == "gemini-3.5-flash-lite"
