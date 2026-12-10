@@ -19,6 +19,7 @@ It combines a React/Vite interface, FastAPI backend, PostgreSQL persistence, doc
 | Module | What it provides |
 |---|---|
 | 💬 JARVIS Chat | AI answers, exam explanations, revision help, command routing |
+| 🧠 AI Compare | Compare configured Gemini, OpenAI, Anthropic, and Ollama responses with a JARVIS synthesis |
 | 📄 PDF Study | Upload PDFs, extract text, index content, retrieve relevant pages |
 | 🧠 RAG | Semantic retrieval with lexical fallback and page-aware sources |
 | 📝 Notes | Personal revision notes stored per account |
