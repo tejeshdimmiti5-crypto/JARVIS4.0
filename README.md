@@ -30,7 +30,7 @@ It combines a React/Vite interface, FastAPI backend, PostgreSQL persistence, doc
 | 📊 Progress | Questions, study time, tasks, notes, subjects, and daily activity |
 | 🎙️ Voice | Browser speech input and spoken JARVIS replies when supported |
 | 🔐 Accounts | JWT authentication with password hashing and user-scoped data |
-| 🛠️ Safe Tools | Controlled tool registry instead of arbitrary shell execution |
+| 🛠️ Safe Tools | Controlled tool registry instead of arbitrary shell execution |\n| 🤖 Agent Mode | Authenticated, bounded, read-only plans for briefings, focus, progress, and weekly reviews |
 
 ## 🏗️ Architecture
 
@@ -320,7 +320,7 @@ JARVIS is an evolving project. Some AI/provider capabilities depend on the confi
 
 ## Agent Mode (read-only tools)
 
-The optional `POST /api/agent/run` endpoint accepts an authenticated user's goal and executes a bounded plan using only registered read-only JARVIS tools. Plans are limited to four steps and support study briefings, focus recommendations, dashboard/progress summaries, weekly reviews, subjects, notes, time, and safe arithmetic.
+Agent Mode is available in the workspace navigation and through `POST /api/agent/run`. It accepts an authenticated user's goal and executes a bounded plan using only registered read-only JARVIS tools. Plans are limited to four steps and support study briefings, focus recommendations, dashboard/progress summaries, weekly reviews, subjects, notes, time, and safe arithmetic.
 
 - Agent runs require authentication and use the authenticated account's own study data.
 - Tool execution is allowlisted; arbitrary shell commands, filesystem access, network requests, and mutating actions are unavailable.
