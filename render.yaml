@@ -24,10 +24,13 @@ services:
         value: jarvis_documents
       - key: JWT_SECRET
         generateValue: true
+      # Set this in the Render Dashboard to the Neon pooled PostgreSQL URL.
+      # Keep credentials out of this repository.
       - key: DATABASE_URL
-        fromDatabase:
-          name: jarvis-db
-          property: connectionString
+        sync: false
+      # Direct Neon connection used only by Alembic migrations at container startup.
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: ALLOWED_ORIGINS
         value: https://jarvis-ui-6eu8.onrender.com
 
@@ -40,9 +43,3 @@ services:
       - key: VITE_API_URL
         value: https://jarvis-api-sum5.onrender.com
 
-databases:
-  - name: jarvis-db
-    plan: free
-    region: singapore
-    databaseName: jarvis
-    user: jarvis
