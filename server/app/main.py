@@ -222,16 +222,16 @@ async def run_chat(req:ChatRequest,user:User|None=None,db:Session|None=None)->tu
  if user and db:
   remembered=memory_context(db,user)
   if remembered:retrieved=(retrieved+'\n\n'+remembered).strip()
- if req.use_retrieval:
+ if req.use_retrieval and document_context:
+  chunks=chunk_document(document_context)
   hits=[]
-  if req.document_id and req.semantic and GEMINI_API_KEY:
+  # Semantic search is used only when a Qdrant endpoint is configured. Always
+  # fall back to page-aware lexical retrieval when vectors are unavailable or empty.
+  if req.document_id and req.semantic and GEMINI_API_KEY and vector_store_status()=="qdrant":
    try:hits=await semantic_search(req.question,req.document_id)
    except Exception:hits=[]
-  if not hits and document_context:
-   chunks=chunk_document(document_context)
-   # Only query the shared vector index when an authenticated, owner-checked document ID is present.
-   try:hits=await semantic_search(req.question,req.document_id) if req.document_id and req.semantic and GEMINI_API_KEY else lexical_retrieve(req.question,chunks)
-   except Exception:hits=lexical_retrieve(req.question,chunks)
+  if not hits:
+   hits=lexical_retrieve(req.question,chunks)
   if hits:
    sources=[{'page':h.page,'preview':h.text[:240]} for h in hits] if hasattr(hits[0],'text') else [{'page':h['page'],'preview':h['text'][:240],'distance':h.get('distance')} for h in hits]
    retrieved='\n\n'.join(f'[Page {h.page}]\n{h.text}' for h in hits) if hasattr(hits[0],'text') else '\n\n'.join(f"[Page {h['page']}]\n{h['text']}" for h in hits)
@@ -275,13 +275,19 @@ async def run_agent(req:AgentRunRequest,user:User=Depends(current_user),db:Sessi
 
 @app.post('/api/flashcards/generate',response_model=FlashcardResponse)
 async def generate_flashcards(req:FlashcardRequest,user:User|None=Depends(optional_user),db:Session=Depends(db_session)):
+ document=None
  if req.document_id:
   if not user:raise HTTPException(401,'Authentication required for document flashcards')
-  owned_document(db,user,req.document_id)
- context=req.context
- if req.document_id and GEMINI_API_KEY:
-  try:context='\n\n'.join(f'[Page {h["page"]}]\n{h["text"]}' for h in await semantic_search(req.topic,req.document_id,top_k=min(req.count,10)))
-  except Exception:pass
+  document=owned_document(db,user,req.document_id)
+ context=req.context or (document.extracted_text if document else '')
+ if req.document_id and context:
+  hits=[]
+  if GEMINI_API_KEY and vector_store_status()=="qdrant":
+   try:hits=await semantic_search(req.topic,req.document_id,top_k=min(req.count,10))
+   except Exception:hits=[]
+  if not hits:
+   hits=lexical_retrieve(req.topic,chunk_document(context),top_k=min(req.count,10))
+  if hits:context='\n\n'.join(f'[Page {h["page"]}]\n{h["text"]}' for h in hits)
  text='';provider_model='offline'
  if selected_engine()!='offline':
   try:
@@ -421,7 +427,18 @@ def document_content(document_id:str,user:User=Depends(current_user),db:Session=
  return {'document_id':record.document_id,'filename':record.filename,'pages':record.pages,'text':record.extracted_text or ''}
 @app.get('/api/documents/{document_id}/search')
 async def search_document(document_id:str,q:str,top_k:int=5,user:User=Depends(current_user),db:Session=Depends(db_session)):
- owned_document(db,user,document_id)
- if not GEMINI_API_KEY:raise HTTPException(503,'Semantic search requires GEMINI_API_KEY')
- try:return await semantic_search(q,document_id,max(1,min(top_k,20)))
- except Exception as e:raise HTTPException(502,f'Search failed: {e}') from e
+ record=owned_document(db,user,document_id)
+ query=q.strip()
+ if not query:raise HTTPException(422,'Search query cannot be empty')
+ limit=max(1,min(top_k,20))
+ if GEMINI_API_KEY and vector_store_status()=="qdrant":
+  try:
+   hits=await semantic_search(query,document_id,limit)
+   if hits:return hits
+  except Exception:
+   pass
+ # Durable extracted PDF text is stored in PostgreSQL, so lexical retrieval
+ # remains available even when Qdrant or embedding credentials are absent.
+ chunks=chunk_document(record.extracted_text or '')
+ return [{'text':h.text,'page':h.page,'document_id':document_id,'distance':None,'retrieval':'lexical'}
+         for h in lexical_retrieve(query,chunks,limit)]
