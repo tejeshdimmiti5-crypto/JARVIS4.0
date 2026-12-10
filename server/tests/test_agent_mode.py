@@ -48,6 +48,6 @@ def test_build_prompt_uses_real_newlines():
     from app.main import ChatRequest, build_prompt
 
     prompt = build_prompt(ChatRequest(question="Explain supervised learning"))
-    assert "\nSTUDY MATERIAL:\n" in prompt
+    assert "\n<untrusted_context>\n" in prompt
     assert "\\nSTUDY MATERIAL:\\n" not in prompt
 
