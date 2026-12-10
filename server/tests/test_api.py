@@ -366,3 +366,73 @@ def test_ai_comparison_is_rate_limited_per_user(monkeypatch):
 
     limited = client.post("/api/ai/compare", headers=headers, json=payload)
     assert limited.status_code == 429
+
+
+def test_document_rag_uses_lexical_fallback_when_qdrant_is_not_configured(monkeypatch):
+    import asyncio
+    from app import main as main_module
+
+    async def forbidden_semantic_search(*args, **kwargs):
+        raise AssertionError("Qdrant must not be called when it is not configured")
+
+    async def fake_gemini(prompt):
+        assert "[Page 2]" in prompt
+        assert "Gradient descent updates model parameters" in prompt
+        return "Gradient descent answer"
+
+    monkeypatch.setattr(main_module, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(main_module, "vector_store_status", lambda: "not_configured")
+    monkeypatch.setattr(main_module, "semantic_search", forbidden_semantic_search)
+    monkeypatch.setattr(main_module, "gemini", fake_gemini)
+
+    answer, sources = asyncio.run(main_module.run_chat(
+        main_module.ChatRequest(
+            question="What does gradient descent update?",
+            context="PAGE 2\\nGradient descent updates model parameters to reduce the loss.",
+            document_id="owned-document",
+        )
+    ))
+
+    assert answer == "Gradient descent answer"
+    assert sources and sources[0]["page"] == 2
+
+
+def test_flashcards_use_saved_pdf_text_when_qdrant_is_not_configured(monkeypatch):
+    from app import main as main_module
+
+    headers = auth_user()
+    email = client.get("/api/auth/me", headers=headers).json()["email"]
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).one()
+        document_id = f"flashcard-doc-{uuid4().hex}"
+        db.add(DocumentRecord(
+            user_id=user.id,
+            document_id=document_id,
+            filename="gradient-descent.pdf",
+            pages=1,
+            extracted_text="PAGE 1\\nGradient descent updates model parameters to reduce the loss.",
+        ))
+        db.commit()
+
+    async def forbidden_semantic_search(*args, **kwargs):
+        raise AssertionError("Qdrant must not be called when it is not configured")
+
+    async def fake_generate_text(prompt):
+        assert "Gradient descent updates model parameters" in prompt
+        return "Q: What does gradient descent update?\\nA: Model parameters.", "test-model"
+
+    monkeypatch.setattr(main_module, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(main_module, "vector_store_status", lambda: "not_configured")
+    monkeypatch.setattr(main_module, "semantic_search", forbidden_semantic_search)
+    monkeypatch.setattr(main_module, "selected_engine", lambda: "gemini")
+    monkeypatch.setattr(main_module, "generate_text", fake_generate_text)
+
+    response = client.post(
+        "/api/flashcards/generate",
+        headers=headers,
+        json={"topic": "gradient descent", "count": 1, "document_id": document_id},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["used_ai"] is True
+    assert "Model parameters" in response.json()["cards"][0]["answer"]
