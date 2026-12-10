@@ -339,7 +339,10 @@ def test_ai_comparison_is_rate_limited_per_user(monkeypatch):
         return [ModelResponse("gemini", "gemini-3.5-flash-lite", "answer", True)]
 
     monkeypatch.setattr(main_module, "compare_models", fake_compare)
-    monkeypatch.setattr(main_module, "synthesize", lambda question, responses: asyncio.sleep(0, result="answer"))
+    async def fake_synthesize(question, responses):
+        return "answer"
+
+    monkeypatch.setattr(main_module, "synthesize", fake_synthesize)
 
     payload = {"question": "Explain gradient descent"}
     for _ in range(3):
