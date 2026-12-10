@@ -224,7 +224,7 @@ def test_inline_context_never_uses_unscoped_semantic_search(monkeypatch):
     answer, sources = asyncio.run(main_module.run_chat(
         main_module.ChatRequest(
             question="Explain binary search",
-            context="PAGE 1\\nBinary search repeatedly halves a sorted search range.",
+            context="PAGE 1\nBinary search repeatedly halves a sorted search range.",
         )
     ))
 
@@ -388,7 +388,7 @@ def test_document_rag_uses_lexical_fallback_when_qdrant_is_not_configured(monkey
     answer, sources = asyncio.run(main_module.run_chat(
         main_module.ChatRequest(
             question="What does gradient descent update?",
-            context="PAGE 2\\nGradient descent updates model parameters to reduce the loss.",
+            context="PAGE 2\nGradient descent updates model parameters to reduce the loss.",
             document_id="owned-document",
         )
     ))
@@ -410,7 +410,7 @@ def test_flashcards_use_saved_pdf_text_when_qdrant_is_not_configured(monkeypatch
             document_id=document_id,
             filename="gradient-descent.pdf",
             pages=1,
-            extracted_text="PAGE 1\\nGradient descent updates model parameters to reduce the loss.",
+            extracted_text="PAGE 1\nGradient descent updates model parameters to reduce the loss.",
         ))
         db.commit()
 
@@ -419,7 +419,7 @@ def test_flashcards_use_saved_pdf_text_when_qdrant_is_not_configured(monkeypatch
 
     async def fake_generate_text(prompt):
         assert "Gradient descent updates model parameters" in prompt
-        return "Q: What does gradient descent update?\\nA: Model parameters.", "test-model"
+        return "Q: What does gradient descent update?\nA: Model parameters.", "test-model"
 
     monkeypatch.setattr(main_module, "GEMINI_API_KEY", "test-key")
     monkeypatch.setattr(main_module, "vector_store_status", lambda: "not_configured")
