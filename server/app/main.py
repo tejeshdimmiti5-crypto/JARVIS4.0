@@ -182,7 +182,12 @@ async def run_tool_command(question:str,user:User|None=None,db:Session|None=None
   return None
 
 async def run_chat(req:ChatRequest,user:User|None=None,db:Session|None=None)->tuple[str,list[dict[str,Any]]]:
- sources=[];retrieved=req.context
+ sources=[]
+ document_context=req.context
+ if req.document_id and user and db and not document_context:
+  record=db.scalar(select(DocumentRecord).where(DocumentRecord.document_id==req.document_id,DocumentRecord.user_id==user.id))
+  if record:document_context=record.extracted_text or ''
+ retrieved=document_context
  tool_result=await run_tool_command(req.question,user,db)
  if tool_result:return tool_result,sources
  if user and db:
@@ -193,8 +198,8 @@ async def run_chat(req:ChatRequest,user:User|None=None,db:Session|None=None)->tu
   if req.document_id and req.semantic and GEMINI_API_KEY:
    try:hits=await semantic_search(req.question,req.document_id)
    except Exception:hits=[]
-  if not hits and req.context:
-   chunks=chunk_document(req.context)
+  if not hits and document_context:
+   chunks=chunk_document(document_context)
    # Only query the shared vector index when an authenticated, owner-checked document ID is present.
    try:hits=await semantic_search(req.question,req.document_id) if req.document_id and req.semantic and GEMINI_API_KEY else lexical_retrieve(req.question,chunks)
    except Exception:hits=lexical_retrieve(req.question,chunks)
@@ -367,7 +372,7 @@ async def extract_pdf(file:UploadFile=File(...),user:User=Depends(current_user),
   if GEMINI_API_KEY:
    try:indexed=await index_chunks(did,[{'page':c.page,'text':c.text} for c in chunks])
    except Exception:pass
-  db.add(DocumentRecord(user_id=user.id,document_id=did,filename=file.filename or 'document.pdf',pages=len(pages)));db.commit();event(db,user.id,'pdf_upload')
+  db.add(DocumentRecord(user_id=user.id,document_id=did,filename=file.filename or 'document.pdf',pages=len(pages),extracted_text=text[:150000]));db.commit();event(db,user.id,'pdf_upload')
   return {'document_id':did,'filename':file.filename,'pages':len(pages),'characters':len(text),'chunks':len(chunks),'indexed_chunks':indexed,'text':text[:150000]}
  except HTTPException:raise
  except Exception as e:raise HTTPException(422,f'Could not read PDF: {e}') from e
@@ -381,6 +386,10 @@ async def study_pdf(req:ChatRequest,user:User|None=Depends(optional_user),db:Ses
 def list_documents(user:User=Depends(current_user),db:Session=Depends(db_session)):
  rows=db.scalars(select(DocumentRecord).where(DocumentRecord.user_id==user.id).order_by(DocumentRecord.created_at.desc())).all()
  return [{'document_id':x.document_id,'filename':x.filename,'pages':x.pages,'created_at':x.created_at.isoformat()} for x in rows]
+@app.get('/api/documents/{document_id}/content')
+def document_content(document_id:str,user:User=Depends(current_user),db:Session=Depends(db_session)):
+ record=owned_document(db,user,document_id)
+ return {'document_id':record.document_id,'filename':record.filename,'pages':record.pages,'text':record.extracted_text or ''}
 @app.get('/api/documents/{document_id}/search')
 async def search_document(document_id:str,q:str,top_k:int=5,user:User=Depends(current_user),db:Session=Depends(db_session)):
  owned_document(db,user,document_id)

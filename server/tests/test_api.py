@@ -217,3 +217,70 @@ def test_inline_context_never_uses_unscoped_semantic_search(monkeypatch):
 
     assert answer == "Binary search answer"
     assert sources and sources[0]["page"] == 1
+
+
+def test_pdf_content_persists_and_is_owner_scoped():
+    import fitz
+
+    owner = auth_user()
+    other = auth_user()
+    pdf = fitz.open()
+    page = pdf.new_page()
+    page.insert_text((72, 72), "Durable retrieval marker: gradient descent minimizes loss.")
+    raw = pdf.tobytes()
+    pdf.close()
+
+    uploaded = client.post(
+        "/api/pdf/extract",
+        headers=owner,
+        files={"file": ("study-notes.pdf", raw, "application/pdf")},
+    )
+    assert uploaded.status_code == 200
+    document_id = uploaded.json()["document_id"]
+
+    restored = client.get(f"/api/documents/{document_id}/content", headers=owner)
+    assert restored.status_code == 200
+    assert "gradient descent minimizes loss" in restored.json()["text"]
+    assert restored.json()["filename"] == "study-notes.pdf"
+
+    forbidden = client.get(f"/api/documents/{document_id}/content", headers=other)
+    assert forbidden.status_code == 404
+
+
+def test_chat_restores_saved_pdf_context_without_client_resending_text(monkeypatch):
+    from app import main as main_module
+
+    headers = auth_user()
+    email = client.get("/api/auth/me", headers=headers).json()["email"]
+    document_id = "persisted-context-test-document"
+    saved_text = "Gradient descent updates parameters in the direction that reduces the loss function."
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == email).one()
+        db.add(DocumentRecord(
+            user_id=user.id,
+            document_id=document_id,
+            filename="gradient-descent.pdf",
+            pages=1,
+            extracted_text=saved_text,
+        ))
+        db.commit()
+
+    captured = {}
+
+    async def fake_gemini(prompt):
+        captured["prompt"] = prompt
+        return "Gradient descent reduces the loss."
+
+    monkeypatch.setattr(main_module, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(main_module, "gemini", fake_gemini)
+
+    response = client.post(
+        "/api/chat",
+        headers=headers,
+        json={"question": "Explain gradient descent from my PDF", "document_id": document_id},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Gradient descent reduces the loss."
+    assert saved_text in captured["prompt"]
