@@ -436,3 +436,33 @@ def test_flashcards_use_saved_pdf_text_when_qdrant_is_not_configured(monkeypatch
     assert response.status_code == 200
     assert response.json()["used_ai"] is True
     assert "Model parameters" in response.json()["cards"][0]["answer"]
+
+
+def test_agent_mode_endpoint_executes_for_authenticated_user(monkeypatch):
+    from app import main as main_module
+
+    headers = auth_user()
+    observed = {}
+
+    async def fake_agent(goal, context, max_steps):
+        observed["goal"] = goal
+        observed["max_steps"] = max_steps
+        return {
+            "status": "completed",
+            "goal": goal,
+            "summary": "Daily briefing prepared.",
+            "steps": [{"index": 1, "tool": "daily_briefing", "status": "completed", "reason": "Review today's work.", "result": {"tasks": []}}],
+            "planner": "deterministic",
+        }
+
+    monkeypatch.setattr(main_module, "run_agent_goal", fake_agent)
+    response = client.post(
+        "/api/agent/run",
+        headers=headers,
+        json={"goal": "Give me a daily briefing", "max_steps": 4},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert response.json()["steps"][0]["tool"] == "daily_briefing"
+    assert observed == {"goal": "Give me a daily briefing", "max_steps": 4}
