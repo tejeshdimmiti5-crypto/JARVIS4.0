@@ -10,6 +10,13 @@ if [ "${ENVIRONMENT:-development}" = "production" ]; then
 fi
 
 echo "JARVIS: applying database migrations..."
+APP_DATABASE_URL="${DATABASE_URL:-}"
+if [ -n "${DATABASE_URL_UNPOOLED:-}" ]; then
+  export DATABASE_URL="$DATABASE_URL_UNPOOLED"
+fi
 alembic upgrade head
+if [ -n "$APP_DATABASE_URL" ]; then
+  export DATABASE_URL="$APP_DATABASE_URL"
+fi
 
 exec "$@"
