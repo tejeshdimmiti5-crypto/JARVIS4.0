@@ -260,8 +260,8 @@ The Render API uses an external PostgreSQL database. The repository no longer pr
 
 1. Create a Neon project in the Neon dashboard. Choose a region close to the Render API (Singapore is a good starting point).
 2. In Neon, create or select the application database and copy its **pooled** connection string.
-3. In Render Dashboard → `jarvis-api` → Environment, set `DATABASE_URL` to that connection string. Use the pooled hostname (usually contains `-pooler`) and retain `sslmode=require`.
-4. Save the variable and deploy the API. The container entrypoint runs `alembic upgrade head` before starting FastAPI, creating/updating the JARVIS schema.
+3. In Render Dashboard → `jarvis-api` → Environment, set `DATABASE_URL` to the pooled connection string (hostname contains `-pooler`) and `DATABASE_URL_UNPOOLED` to the direct connection string (hostname has no `-pooler`). Keep `sslmode=require` on both.
+4. Save the variables and deploy the API. The container entrypoint runs `alembic upgrade head` with the direct URL, then restores the pooled URL for FastAPI traffic.
 5. Open `https://jarvis-api-sum5.onrender.com/api/health`. The response should report `"database": true` and `"status": "ok"`.
 
 **Important:** Never paste the Neon connection string into GitHub or commit it to this repository. Add it only in Render's Environment settings. The app uses SQLAlchemy with psycopg 3 and supports Neon PostgreSQL URLs.
