@@ -163,7 +163,7 @@ async def health():
  try:
   with engine.connect() as c:c.exec_driver_sql('SELECT 1');database=True
  except Exception:pass
- return {'status':'ok' if database else 'degraded','service':'JARVIS API','ai_configured':selected_engine()!='offline','ai_engine':selected_engine(),'ai_model':os.getenv('GEMINI_MODEL',GEMINI_MODEL) if selected_engine()=='gemini' else OLLAMA_MODEL if selected_engine()=='ollama' else 'offline','vector_store':vector_store_status(),'database':database}
+ return {'status':'ok' if database else 'degraded','service':'JARVIS API','ai_configured':selected_engine()!='offline','ai_engine':selected_engine(),'ai_model':os.getenv('GEMINI_MODEL',GEMINI_MODEL) if selected_engine()=='gemini' else OLLAMA_MODEL if selected_engine()=='ollama' else 'offline','vector_store':vector_store_status(),'retrieval_mode':'semantic' if vector_store_status()=='qdrant' else 'lexical','database':database}
 @app.post('/api/auth/register')
 def register(data:AuthRequest,db:Session=Depends(db_session)):
  email=data.email.strip().lower()
@@ -412,7 +412,7 @@ async def extract_pdf(file:UploadFile=File(...),user:User=Depends(current_user),
    try:indexed=await index_chunks(did,[{'page':c.page,'text':c.text} for c in chunks])
    except Exception:pass
   db.add(DocumentRecord(user_id=user.id,document_id=did,filename=file.filename or 'document.pdf',pages=len(pages),extracted_text=text[:150000]));db.commit();event(db,user.id,'pdf_upload')
-  return {'document_id':did,'filename':file.filename,'pages':len(pages),'characters':len(text),'chunks':len(chunks),'indexed_chunks':indexed,'text':text[:150000]}
+  return {'document_id':did,'filename':file.filename,'pages':len(pages),'characters':len(text),'chunks':len(chunks),'indexed_chunks':indexed,'retrieval_mode':'semantic' if vector_store_status()=='qdrant' else 'lexical','text':text[:150000]}
  except HTTPException:raise
  except Exception as e:raise HTTPException(422,f'Could not read PDF: {e}') from e
 @app.post('/api/pdf/study',response_model=ChatResponse)
