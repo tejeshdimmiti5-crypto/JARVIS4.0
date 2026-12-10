@@ -4,13 +4,16 @@ from datetime import datetime,timezone
 from sqlalchemy import DateTime,ForeignKey,String,Text,create_engine
 from sqlalchemy.orm import DeclarativeBase,Mapped,mapped_column,sessionmaker
 
-DATABASE_URL=os.getenv('DATABASE_URL','sqlite:///./data/jarvis.db')
-# Render commonly injects PostgreSQL URLs as postgresql://. This project uses
-# psycopg (v3), so normalize the scheme for SQLAlchemy before creating the engine.
-if DATABASE_URL.startswith('postgres://'):
-    DATABASE_URL='postgresql+psycopg://'+DATABASE_URL[len('postgres://'):]
-elif DATABASE_URL.startswith('postgresql://'):
-    DATABASE_URL='postgresql+psycopg://'+DATABASE_URL[len('postgresql://'):]
+def normalize_database_url(url: str) -> str:
+    """Use psycopg 3 for hosted PostgreSQL URLs, including Neon pooled URLs."""
+    if url.startswith('postgres://'):
+        return 'postgresql+psycopg://' + url[len('postgres://'):]
+    if url.startswith('postgresql://'):
+        return 'postgresql+psycopg://' + url[len('postgresql://'):]
+    return url
+
+
+DATABASE_URL=normalize_database_url(os.getenv('DATABASE_URL','sqlite:///./data/jarvis.db'))
 if DATABASE_URL.startswith('sqlite:///'):
     os.makedirs('./data',exist_ok=True)
 connect_args={'check_same_thread':False} if DATABASE_URL.startswith('sqlite') else {}
