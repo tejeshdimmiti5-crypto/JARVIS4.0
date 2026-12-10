@@ -28,6 +28,9 @@ services:
       # Keep credentials out of this repository.
       - key: DATABASE_URL
         sync: false
+      # Direct Neon connection used only by Alembic migrations at container startup.
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: ALLOWED_ORIGINS
         value: https://jarvis-ui-6eu8.onrender.com
 
