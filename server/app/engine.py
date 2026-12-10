@@ -24,8 +24,8 @@ def selected_engine() -> str:
         return engine
     if gemini_key:
         return "gemini"
-    # Ollama is useful for local development, but Render does not provide
-    # an Ollama daemon. In production, fail safely to the deterministic
+    # Ollama is useful for local development, but hosted serverless deployments
+    # do not provide an Ollama daemon. In production, fail safely to the deterministic
     # offline mode instead of reporting a phantom AI provider.
     if os.getenv("ENVIRONMENT", "development").lower() == "production":
         return "offline"

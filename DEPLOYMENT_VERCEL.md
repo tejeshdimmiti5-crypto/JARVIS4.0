@@ -2,9 +2,9 @@
 
 This guide prepares JARVIS4.0 for a Vercel Services deployment. It does not deploy the project, create cloud accounts, or store secrets in Git.
 
-## Current branch
+## Branch and deployment flow
 
-Use `review/vercel-free-hosting` for review. Do not merge into `main` until the build, database migration, and smoke tests pass.
+Use `main` as the production branch. Feature branches should create preview deployments for review; merge only after GitHub Actions, database migration checks, and the production smoke-test checklist pass.
 
 ## Free-tier services to create
 
@@ -44,8 +44,14 @@ Add these through Vercel's Environment Variables UI. Use Production and Preview 
 | `QDRANT_URL` | Qdrant cluster HTTPS URL |
 | `QDRANT_API_KEY` | Qdrant cluster API key |
 | `QDRANT_COLLECTION` | `jarvis_documents` |
+| `OPENAI_API_KEY` | Optional; enables OpenAI in AI Compare |
+| `OPENAI_MODEL` | Optional; defaults to `gpt-5-mini` |
+| `ANTHROPIC_API_KEY` | Optional; enables Anthropic in AI Compare |
+| `ANTHROPIC_MODEL` | Optional; defaults to `claude-sonnet-4-5` |
+| `OLLAMA_BASE_URL` | Optional; set only when Ollama is reachable from the backend |
+| `OLLAMA_MODEL` | Optional; defaults to `llama3.2` |
 
-Do not share the Gemini key, database URL, JWT secret, or Qdrant key in chat. Add them only in the provider's secret/environment-variable UI. If a key was ever committed to Git, rotate it.
+Do not share the Gemini key, database URL, JWT secret, or Qdrant key in chat. Optional provider keys are used only by the authenticated AI Compare endpoint; configure only providers you intend to use. Add them only in the provider's secret/environment-variable UI. If a key was ever committed to Git, rotate it.
 
 ## Database initialization
 
